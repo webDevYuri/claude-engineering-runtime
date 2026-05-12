@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit(.claude/**)",
+      "Write(.claude/**)",
+      "Edit(PRODUCT.md)",
+      "Write(PRODUCT.md)",
+      "Edit(DESIGN.md)",
+      "Write(DESIGN.md)",
+      "Bash(npx impeccable detect *)"
+    ]
+  }
+}

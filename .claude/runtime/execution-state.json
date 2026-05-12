@@ -1,0 +1,7 @@
+{
+  "phase": "idle",
+  "activeTask": null,
+  "ownerAgent": null,
+  "lastUpdated": null,
+  "notes": "Set to idle on initialize. Orchestrator updates this on every phase change."
+}
