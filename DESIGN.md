@@ -6,18 +6,16 @@
 
 ## Summary
 
-_The project has not defined a design direction yet. The UI/UX worker (`subagent_type: ui-ux`, Mode A) will populate the canonical source before any major frontend work. This summary is refreshed at the same time._
+> _Initialized on 2026-05-12 alongside `.claude/contracts/ui-direction.md` for the landing-page surface._
 
-After design direction is defined, the UI/UX worker will keep a short readable summary here covering:
-
-- **Color** — the tinted-neutrals palette and brand accents (no pure black / pure gray)
-- **Typography** — font stack and scale
-- **Spacing & layout** — the spacing scale and breakpoints (mobile-first)
-- **Motion** — durations and easing (no bounce / elastic)
-- **Voice** — tone, error voice, button verbs
-- **Accessibility floor** — WCAG 2.1 AA minimums, keyboard nav, reduced-motion support
-
-The summary stays short. Detail lives in the canonical source.
+- **Theme:** pure dark technical — single dark surface throughout. Tinted near-blacks, no pure black, no pure gray.
+- **Color:** background `#0A0A0B`, surface `#111114`, hairlines `#1F1F24` / `#26262C`, text primary `#F5F5F7`, secondary `#A1A1AA`, muted `#71717A`. Accent gradient `#A78BFA → #60A5FA → #34D399` used **only** on the hero phrase and a single badge edge.
+- **Typography:** Inter (400/500/600/700) for UI and headings; JetBrains Mono (400/500) for code, eyebrows, badges. Display 56/64, body 16/26. Inter is paired with mono intentionally — clears the "Inter without intention" anti-pattern.
+- **Spacing & layout:** scale 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 / 128. Container max 1200 px. Breakpoints 320 / 768 / 1024 / 1440 (mobile-first). Section rhythm 96 px desktop / 64 px mobile.
+- **Motion:** 150–250 ms ease-out, ≤ 2 px hover lift. No bounce / elastic. Disabled wholesale under `prefers-reduced-motion: reduce`.
+- **Voice:** terse, technical, declarative. No marketing fluff, no emoji, no "AI-powered" phrasing.
+- **Accessibility floor:** WCAG 2.1 AA contrast (palette clears AAA on primary text), keyboard nav, visible focus rings (2 px violet, 2 px offset, focus-visible only), skip-link, semantic landmarks, 44×44 px tap targets at mobile.
+- **Anti-patterns avoided:** pure black, nested cards, glassmorphism stacks, neon glow, rainbow text, gradient on every element, stock illustrations, particle fields, auto-playing motion, "Built with ❤️ and AI" footers.
 
 ## Canonical source
 

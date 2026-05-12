@@ -6,19 +6,13 @@
 
 ## Summary
 
-_The project has not been initialized yet. Run `/initialize-project` to populate the canonical source and refresh this summary._
+> _Refreshed by orchestrator on 2026-05-12 alongside `.claude/memory/project.md`._
 
-Until then: this runtime is a reusable Claude Code multi-agent software engineering harness. The product context for any specific project copied into this runtime is captured in the canonical source below.
-
-After `/initialize-project` runs, the Orchestrator will keep a short readable summary here covering:
-
-- **What the product is** (one-sentence pitch)
-- **Target users** (primary + secondary persona)
-- **Current milestone scope** (3–5 outcomes)
-- **Tech stack** (language / framework / database / hosting)
-- **Key constraints** (compliance, performance, accessibility, browser support)
-
-The summary stays short. Detail lives in the canonical source.
+- **What it is:** `claude-engineering-runtime` — a reusable Claude Code-native runtime for agentic software delivery. Orchestrates planning, implementation, UI/UX polish, QA, documentation, and self-maintaining project memory across client projects.
+- **Target users:** solo developers and freelancers using Claude Code for client delivery; secondarily, small agencies and indie product teams.
+- **Current milestone scope:** single-file static landing page (`index.html`, Vercel-deployable); eight working agents with enforced lane boundaries; six user-facing commands; self-maintaining memory + contracts layer; vendored Impeccable skill for design direction and post-implementation audit.
+- **Tech stack:** runtime itself is stack-agnostic (a `.claude/` tree plus bridge files, no build); the landing page is a single static `index.html` using Tailwind via Play CDN, inline SVG, and Google Fonts (Inter + JetBrains Mono), hosted on Vercel.
+- **Key constraints:** WCAG 2.1 AA contrast + keyboard nav; `prefers-reduced-motion` honored; responsive at 320 / 768 / 1024 / 1440; landing page must be a single file with no build step; no secrets in source.
 
 ## Canonical source
 

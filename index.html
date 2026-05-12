@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<meta name="theme-color" content="#0A0A0B" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#FAFAF9" media="(prefers-color-scheme: light)" />
+<title>claude-engineering-runtime — Agentic software delivery, without the chaos</title>
+
+<script>
+  // Pre-paint setup: theme + js marker. Runs before body to avoid FOUC for theme and reveal animations.
+  (function () {
+    document.documentElement.classList.add('js');
+    try {
+      var stored = localStorage.getItem('theme');
+      var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+      var theme = stored || (prefersLight ? 'light' : 'dark');
+      if (theme === 'light') document.documentElement.classList.add('light');
+    } catch (e) {}
+  })();
+</script>
+<meta name="description" content="A reusable Claude Code-native runtime for orchestrating planning, implementation, UI/UX polish, QA, documentation, and self-maintaining project memory across client projects." />
+
+<meta property="og:type" content="website" />
+<meta property="og:title" content="claude-engineering-runtime — Agentic software delivery, without the chaos" />
+<meta property="og:description" content="A reusable Claude Code-native runtime for orchestrating planning, implementation, UI/UX polish, QA, documentation, and self-maintaining project memory across client projects." />
+<meta property="og:url" content="https://github.com/webDevYuri/claude-engineering-runtime" />
+<meta property="og:locale" content="en_US" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="claude-engineering-runtime" />
+<meta name="twitter:description" content="Agentic software delivery, without the chaos." />
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='5' fill='%230A0A0B'/><g fill='none' stroke='%23F5F5F7' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7l8-4 8 4-8 4-8-4z'/><path d='M4 12l8 4 8-4'/><path d='M4 17l8 4 8-4'/></g></svg>" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          ink: {
+            950: 'rgb(var(--c-ink-950) / <alpha-value>)',
+            900: 'rgb(var(--c-ink-900) / <alpha-value>)',
+            850: 'rgb(var(--c-ink-850) / <alpha-value>)',
+            800: 'rgb(var(--c-ink-800) / <alpha-value>)',
+            700: 'rgb(var(--c-ink-700) / <alpha-value>)',
+            600: 'rgb(var(--c-ink-600) / <alpha-value>)',
+            500: 'rgb(var(--c-ink-500) / <alpha-value>)',
+          },
+          fg: {
+            primary: 'rgb(var(--c-fg-primary) / <alpha-value>)',
+            'primary-hover': 'rgb(var(--c-fg-primary-hover) / <alpha-value>)',
+            secondary: 'rgb(var(--c-fg-secondary) / <alpha-value>)',
+            muted: 'rgb(var(--c-fg-muted) / <alpha-value>)',
+          },
+          accent: {
+            violet: '#A78BFA',
+            blue: '#60A5FA',
+            mint: '#34D399',
+          },
+        },
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', '"SF Mono"', 'Menlo', 'Consolas', 'monospace'],
+        },
+        maxWidth: {
+          container: '1200px',
+        },
+        letterSpacing: {
+          mono: '0.16em',
+        },
+      },
+    },
+  }
+</script>
+
+<style>
+  /* Theme tokens — RGB triplets so Tailwind can apply <alpha-value>. */
+  :root {
+    --c-ink-950: 10 10 11;
+    --c-ink-900: 13 13 16;
+    --c-ink-850: 17 17 20;
+    --c-ink-800: 22 22 26;
+    --c-ink-700: 31 31 36;
+    --c-ink-600: 38 38 44;
+    --c-ink-500: 63 63 70;
+    --c-fg-primary: 245 245 247;
+    --c-fg-primary-hover: 255 255 255;
+    --c-fg-secondary: 161 161 170;
+    --c-fg-muted: 113 113 122;
+    color-scheme: dark;
+  }
+  html.light {
+    --c-ink-950: 250 250 249;
+    --c-ink-900: 244 244 245;
+    --c-ink-850: 255 255 255;
+    --c-ink-800: 249 250 251;
+    --c-ink-700: 228 228 231;
+    --c-ink-600: 212 212 216;
+    --c-ink-500: 161 161 170;
+    --c-fg-primary: 10 10 11;
+    --c-fg-primary-hover: 24 24 27;
+    --c-fg-secondary: 82 82 91;
+    --c-fg-muted: 113 113 122;
+    color-scheme: light;
+  }
+
+  html, body { background-color: rgb(var(--c-ink-950)); }
+  body { font-feature-settings: 'ss01', 'cv11'; }
+
+  .nav-bg { background-color: rgb(var(--c-ink-950) / 0.72); }
+
+  /* Theme toggle icon visibility */
+  .theme-icon-sun { display: none; }
+  html.light .theme-icon-moon { display: none; }
+  html.light .theme-icon-sun { display: inline-block; }
+
+  .gradient-text {
+    background: linear-gradient(90deg, #A78BFA 0%, #60A5FA 50%, #34D399 100%);
+    -webkit-background-clip: text;
+            background-clip: text;
+    -webkit-text-fill-color: transparent;
+            color: transparent;
+  }
+
+  .gradient-rule {
+    background: linear-gradient(90deg, transparent, #A78BFA, #60A5FA, #34D399, transparent);
+  }
+
+  .hero-grid {
+    background-image:
+      radial-gradient(circle at center, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 50%, transparent 80%);
+            mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 50%, transparent 80%);
+  }
+  html.light .hero-grid {
+    background-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+  }
+
+  .hairline-top { box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04); }
+  html.light .hairline-top { box-shadow: inset 0 1px 0 0 rgba(0, 0, 0, 0.04); }
+
+  /* Cursor effect blend swaps on light bg so the trail darkens instead of brightening to white. */
+  html.light #cursor-fx { mix-blend-mode: multiply; }
+
+  .skip-link {
+    position: absolute;
+    left: 0; top: 0;
+    transform: translateY(-200%);
+    transition: transform 150ms ease-out;
+    z-index: 100;
+  }
+  .skip-link:focus-visible { transform: translateY(0); }
+
+  .focus-ring:focus-visible {
+    outline: 2px solid #A78BFA;
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  pre, code { font-variant-ligatures: none; }
+
+  /* Scrollbar — subtle on dark */
+  pre::-webkit-scrollbar { height: 8px; width: 8px; }
+  pre::-webkit-scrollbar-thumb { background: rgb(var(--c-ink-600)); border-radius: 8px; }
+  pre::-webkit-scrollbar-track { background: transparent; }
+
+  /* Stepper connector */
+  /* ─── Hero atmosphere ────────────────────────────────────── */
+  .hero-glow {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 560px;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 55% 45% at 50% 0%,
+        rgba(167, 139, 250, 0.18) 0%,
+        rgba(96, 165, 250, 0.10) 28%,
+        rgba(52, 211, 153, 0.05) 55%,
+        transparent 78%);
+    z-index: 0;
+  }
+  html.light .hero-glow {
+    background:
+      radial-gradient(ellipse 55% 45% at 50% 0%,
+        rgba(167, 139, 250, 0.16) 0%,
+        rgba(96, 165, 250, 0.10) 32%,
+        transparent 72%);
+  }
+
+  /* ─── Pulse (status indicators) ──────────────────────────── */
+  .pulse { animation: pulse-soft 1.8s ease-in-out infinite; }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 0.55; }
+    50%      { opacity: 1; }
+  }
+
+  /* ─── Terminal trace (hero right column) ─────────────────── */
+  .trace-row {
+    display: grid;
+    grid-template-columns: 14px minmax(96px, max-content) 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+
+  /* ─── Workflow stepper connectors (lg+) ──────────────────── */
+  @media (min-width: 1024px) {
+    .step-grid > li { position: relative; }
+    .step-grid > li:not(:nth-child(4n))::after {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: calc(100% + 6px);
+      width: 20px;
+      height: 1px;
+      background: linear-gradient(to right, rgba(167, 139, 250, 0.45), rgba(96, 165, 250, 0.10));
+      pointer-events: none;
+    }
+  }
+
+  /* ─── Why It Matters · editorial stripe ──────────────────── */
+  .why-stripe {
+    border-top: 1px solid rgb(var(--c-ink-700));
+    border-bottom: 1px solid rgb(var(--c-ink-700));
+  }
+  .why-item { padding: 1.75rem 0; }
+  @media (min-width: 1024px) {
+    .why-stripe {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .why-item { padding: 2rem 1.75rem; }
+    .why-item + .why-item { border-left: 1px solid rgb(var(--c-ink-700)); }
+  }
+  @media (max-width: 1023px) {
+    .why-item + .why-item { border-top: 1px solid rgb(var(--c-ink-700)); }
+  }
+
+  /* ─── Scroll-spy active nav link ─────────────────────────── */
+  header nav a { position: relative; }
+  header nav a::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    bottom: -10px;
+    height: 1px;
+    background: linear-gradient(90deg, #A78BFA, #60A5FA, #34D399);
+    opacity: 0;
+    transform: scaleX(0.6);
+    transform-origin: center;
+    transition: opacity 200ms ease-out, transform 200ms ease-out;
+  }
+  header nav a.is-active { color: rgb(var(--c-fg-primary)); }
+  header nav a.is-active::after { opacity: 0.85; transform: scaleX(1); }
+
+  /* ─── Section fade-in on scroll ──────────────────────────── */
+  html.js [data-fade] {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 500ms ease-out, transform 500ms ease-out;
+    will-change: opacity, transform;
+  }
+  html.js [data-fade].in-view {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ─── Reduced motion: blanket disable ────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+    html.js [data-fade] { opacity: 1 !important; transform: none !important; }
+    .pulse { animation: none !important; opacity: 0.8 !important; }
+  }
+</style>
+</head>
+
+<body class="bg-ink-950 text-fg-primary antialiased font-sans selection:bg-accent-violet/30">
+
+<a href="#main" class="skip-link bg-fg-primary text-ink-950 px-4 py-2 m-2 rounded-md text-sm font-medium">Skip to content</a>
+
+<!-- ============================================================
+     HEADER / NAV
+     ============================================================ -->
+<header class="sticky top-0 z-50 border-b border-ink-700/80 backdrop-blur-md nav-bg">
+  <div class="mx-auto max-w-container px-6 lg:px-12 h-14 lg:h-16 flex items-center gap-6">
+
+    <div class="flex-1 flex justify-start">
+      <a href="#top" class="group relative inline-flex items-center gap-2.5 focus-ring rounded-md" aria-label="claude-engineering-runtime — home">
+        <span class="inline-flex h-6 w-6 items-center justify-center rounded-md border border-ink-600 bg-ink-850" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="text-fg-primary">
+            <path d="M4 7l8-4 8 4-8 4-8-4z" />
+            <path d="M4 12l8 4 8-4" />
+            <path d="M4 17l8 4 8-4" />
+          </svg>
+        </span>
+        <span class="font-mono text-[13px] font-medium tracking-[0.04em] text-fg-primary">CER</span>
+        <span aria-hidden="true"
+              class="pointer-events-none absolute left-0 top-full mt-2 whitespace-nowrap rounded-md border border-ink-600 bg-ink-850 px-2.5 py-1.5 font-mono text-[11px] text-fg-secondary opacity-0 -translate-y-1 transition duration-150 ease-out group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
+          claude-engineering-runtime
+        </span>
+      </a>
+    </div>
+
+    <nav aria-label="Primary" class="hidden md:flex items-center gap-7 text-sm text-fg-secondary">
+      <a href="#problem" class="hover:text-fg-primary transition-colors focus-ring">Problem</a>
+      <a href="#architecture" class="hover:text-fg-primary transition-colors focus-ring">Architecture</a>
+      <a href="#workflow" class="hover:text-fg-primary transition-colors focus-ring">Workflow</a>
+      <a href="#why" class="hover:text-fg-primary transition-colors focus-ring">Why</a>
+      <a href="#structure" class="hover:text-fg-primary transition-colors focus-ring">Structure</a>
+    </nav>
+
+    <div class="flex-1 flex justify-end items-center gap-2">
+      <button id="theme-toggle" type="button" aria-label="Toggle color theme"
+              class="inline-flex items-center justify-center h-10 w-10 rounded-lg border border-ink-600 bg-ink-850 hover:border-ink-500 hover:bg-ink-800 transition-colors focus-ring">
+        <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      </button>
+      <a href="https://github.com/webDevYuri/claude-engineering-runtime" target="_blank" rel="noopener noreferrer"
+         class="inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-lg border border-ink-600 bg-ink-850 hover:border-ink-500 hover:bg-ink-800 transition-colors text-sm font-medium focus-ring"
+         aria-label="View claude-engineering-runtime on GitHub">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 .5C5.65.5.5 5.65.5 12.02c0 5.1 3.29 9.42 7.86 10.95.58.11.79-.25.79-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.74.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.94 10.94 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .3.21.66.8.55A11.52 11.52 0 0 0 23.5 12.02C23.5 5.65 18.35.5 12 .5z"/>
+        </svg>
+        <span class="hidden sm:inline">GitHub</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section id="top" class="relative overflow-hidden min-h-[100dvh] flex items-center">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-grid absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+
+  <div class="relative mx-auto max-w-container px-6 lg:px-12 py-20 lg:py-16 w-full">
+    <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 items-start lg:items-center">
+
+      <!-- Copy column -->
+      <div class="lg:col-span-7 xl:col-span-6">
+        <span class="inline-flex items-center gap-2 rounded-full border border-ink-600 bg-ink-850 px-3 py-1.5 font-mono text-[11px] uppercase tracking-mono text-fg-secondary hairline-top">
+          <span class="h-1.5 w-1.5 rounded-full bg-accent-mint pulse" aria-hidden="true"></span>
+          Claude Code Native Runtime
+        </span>
+
+        <h1 class="mt-6 text-[34px] leading-[1.08] sm:text-5xl sm:leading-[1.05] lg:text-[56px] xl:text-[60px] lg:leading-[1.04] font-bold tracking-tight">
+          Agentic software delivery,<br class="hidden sm:inline" />
+          <span class="gradient-text">without the chaos.</span>
+        </h1>
+
+        <p class="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-fg-secondary">
+          A reusable Claude Code-native runtime for orchestrating planning, implementation, UI/UX polish, QA, documentation, and self-maintaining project memory across client projects.
+        </p>
+
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a href="https://github.com/webDevYuri/claude-engineering-runtime" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg bg-fg-primary text-ink-950 text-sm font-semibold hover:bg-fg-primary-hover transition-colors motion-safe:hover:-translate-y-px focus-ring">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12.02c0 5.1 3.29 9.42 7.86 10.95.58.11.79-.25.79-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.74.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.94 10.94 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .3.21.66.8.55A11.52 11.52 0 0 0 23.5 12.02C23.5 5.65 18.35.5 12 .5z"/>
+            </svg>
+            View on GitHub
+          </a>
+          <a href="#workflow"
+             class="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg border border-ink-600 bg-transparent hover:border-ink-500 hover:bg-fg-primary/[0.02] transition-colors text-sm font-semibold focus-ring">
+            See Workflow
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M13 6l6 6-6 6" />
+            </svg>
+          </a>
+        </div>
+
+        <ul class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11.5px] uppercase tracking-mono text-fg-muted" aria-label="Project attributes">
+          <li class="inline-flex items-center gap-1.5">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-accent-mint"><path d="M20 6 9 17l-5-5"/></svg>
+            Open source
+          </li>
+          <li class="inline-flex items-center gap-1.5">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-accent-mint"><path d="M20 6 9 17l-5-5"/></svg>
+            MIT license
+          </li>
+          <li class="inline-flex items-center gap-1.5">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-accent-mint"><path d="M20 6 9 17l-5-5"/></svg>
+            Zero deps
+          </li>
+          <li class="inline-flex items-center gap-1.5">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-accent-mint"><path d="M20 6 9 17l-5-5"/></svg>
+            Single file
+          </li>
+        </ul>
+      </div>
+
+      <!-- Terminal trace column · hidden below lg to keep mobile hero compact -->
+      <div class="hidden lg:block lg:col-span-5 xl:col-span-6">
+        <div class="rounded-xl border border-ink-700 bg-ink-900 hairline-top overflow-hidden shadow-[0_24px_60px_-30px_rgba(0,0,0,0.6)]" role="img" aria-label="Sample runtime trace: implement-feature landing-page, completed in 4 minutes 12 seconds.">
+          <div class="flex items-center justify-between px-4 py-2.5 border-b border-ink-700">
+            <div class="flex items-center gap-1.5" aria-hidden="true">
+              <span class="h-2.5 w-2.5 rounded-full bg-ink-500"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-ink-500"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-ink-500"></span>
+            </div>
+            <span class="font-mono text-[10.5px] uppercase tracking-mono text-fg-muted">runtime · trace</span>
+          </div>
+
+          <div class="px-5 py-5 font-mono text-[12.5px] leading-[1.85]">
+            <div class="text-fg-muted">
+              <span class="text-accent-mint">$</span> <span class="text-fg-primary">/implement-feature landing-page</span>
+            </div>
+
+            <div class="mt-3 space-y-1.5">
+              <div class="trace-row">
+                <span class="text-accent-mint" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4.5"/></svg>
+                </span>
+                <span class="text-fg-primary">orchestrator</span>
+                <span class="text-fg-muted">memory loaded</span>
+              </div>
+              <div class="trace-row">
+                <span class="text-accent-mint" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4.5"/></svg>
+                </span>
+                <span class="text-fg-primary">planner</span>
+                <span class="text-fg-muted">1 task queued</span>
+              </div>
+              <div class="trace-row">
+                <span class="text-accent-mint" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4.5"/></svg>
+                </span>
+                <span class="text-fg-primary">ui-ux</span>
+                <span class="text-fg-muted">contract updated</span>
+              </div>
+              <div class="trace-row">
+                <span class="text-accent-mint" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4.5"/></svg>
+                </span>
+                <span class="text-fg-primary">frontend</span>
+                <span class="text-fg-muted">index.html written</span>
+              </div>
+              <div class="trace-row">
+                <span class="text-accent-mint" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4.5"/></svg>
+                </span>
+                <span class="text-fg-primary">ui-ux</span>
+                <span class="text-fg-muted">audit · pass</span>
+              </div>
+              <div class="trace-row">
+                <span class="text-accent-mint" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4.5"/></svg>
+                </span>
+                <span class="text-fg-primary">qa</span>
+                <span class="text-fg-muted">checks · pass</span>
+              </div>
+              <div class="trace-row">
+                <span class="text-accent-mint" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4.5"/></svg>
+                </span>
+                <span class="text-fg-primary">orchestrator</span>
+                <span class="text-fg-muted">progress logged</span>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-ink-700 flex items-center justify-between text-fg-muted">
+              <span class="inline-flex items-center gap-2">
+                <span class="h-1.5 w-1.5 rounded-full bg-accent-mint pulse" aria-hidden="true"></span>
+                <span class="text-fg-primary">completed</span>
+              </span>
+              <span>4m 12s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     PROBLEM
+     ============================================================ -->
+<section id="problem" class="border-t border-ink-700" data-fade>
+  <div class="mx-auto max-w-container px-6 lg:px-12 py-16 lg:py-24">
+    <span class="font-mono text-[11px] uppercase tracking-mono text-fg-muted">01 — Problem</span>
+    <h2 class="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight max-w-3xl">AI coding falls apart at scale.</h2>
+    <div class="mt-6 grid lg:grid-cols-2 gap-x-12 gap-y-6 max-w-4xl text-fg-secondary leading-relaxed">
+      <p>
+        One-shot prompts produce demos. Real client work is the opposite: long-lived projects where context drifts
+        between sessions, decisions get forgotten, tasks slip into ambient memory, and design intent quietly erodes
+        across dozens of small edits.
+      </p>
+      <p>
+        Without explicit lanes, contracts, and audits, agentic coding collapses into a generic-looking mess —
+        plausible code that nobody can hand off, UIs that all start to look the same, and QA that exists only as
+        "looks good to me."
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     ARCHITECTURE
+     ============================================================ -->
+<section id="architecture" class="border-t border-ink-700" data-fade>
+  <div class="mx-auto max-w-container px-6 lg:px-12 py-16 lg:py-24">
+    <span class="font-mono text-[11px] uppercase tracking-mono text-fg-muted">02 — Architecture</span>
+    <div class="mt-3 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+      <h2 class="text-3xl sm:text-4xl font-semibold tracking-tight max-w-2xl">Seven pieces. One contract.</h2>
+      <p class="text-fg-secondary max-w-md">
+        A small, opinionated runtime. Every piece has a single owner and a single responsibility.
+      </p>
+    </div>
+
+    <ul class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      <li class="group lg:col-span-2 rounded-xl border border-ink-700 bg-ink-850 p-6 lg:p-7 hairline-top transition-colors motion-safe:transition-transform hover:border-ink-600 motion-safe:hover:-translate-y-0.5 relative overflow-hidden">
+        <span class="absolute inset-x-0 top-0 h-px gradient-rule opacity-80" aria-hidden="true"></span>
+        <div class="flex items-start justify-between gap-4">
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-ink-600 bg-ink-800 text-fg-primary" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+          </span>
+          <span class="font-mono text-[10.5px] uppercase tracking-mono text-fg-muted">Central</span>
+        </div>
+        <h3 class="mt-5 text-base lg:text-lg font-semibold">Orchestrator</h3>
+        <p class="mt-2 text-sm leading-relaxed text-fg-secondary max-w-md">
+          Sole authority over task state, memory writes, and final completion. Reads required files on every request, classifies the work, delegates to specialized workers, and closes out the task once QA and UI audits pass.
+        </p>
+      </li>
+
+      <li class="group rounded-xl border border-ink-700 bg-ink-850 p-6 hairline-top transition-colors motion-safe:transition-transform hover:border-ink-600 motion-safe:hover:-translate-y-0.5">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink-600 bg-ink-800 text-fg-primary" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" rx="1" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+          </svg>
+        </span>
+        <h3 class="mt-5 text-base font-semibold">Workers</h3>
+        <p class="mt-2 text-sm leading-relaxed text-fg-secondary">
+          Specialized lanes: planner, backend, frontend, ui-ux, qa, docs, devops. Each stays in its own.
+        </p>
+      </li>
+
+      <li class="group rounded-xl border border-ink-700 bg-ink-850 p-6 hairline-top transition-colors motion-safe:transition-transform hover:border-ink-600 motion-safe:hover:-translate-y-0.5">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink-600 bg-ink-800 text-fg-primary" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="8" ry="3" />
+            <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+            <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+          </svg>
+        </span>
+        <h3 class="mt-5 text-base font-semibold">Memory</h3>
+        <p class="mt-2 text-sm leading-relaxed text-fg-secondary">
+          Living project, progress, architecture, decisions, conventions. Self-maintaining across sessions.
+        </p>
+      </li>
+
+      <li class="group rounded-xl border border-ink-700 bg-ink-850 p-6 hairline-top transition-colors motion-safe:transition-transform hover:border-ink-600 motion-safe:hover:-translate-y-0.5">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink-600 bg-ink-800 text-fg-primary" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+            <path d="M14 3v6h6" />
+            <path d="m9 15 2 2 4-4" />
+          </svg>
+        </span>
+        <h3 class="mt-5 text-base font-semibold">Contracts</h3>
+        <p class="mt-2 text-sm leading-relaxed text-fg-secondary">
+          API, database, frontend, UI direction, integrations. Workers read before acting, write as they go.
+        </p>
+      </li>
+
+      <li class="group rounded-xl border border-ink-700 bg-ink-850 p-6 hairline-top transition-colors motion-safe:transition-transform hover:border-ink-600 motion-safe:hover:-translate-y-0.5">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink-600 bg-ink-800 text-fg-primary" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 7 3 3 4-5" />
+            <path d="M13 7h8" />
+            <path d="m3 14 3 3 4-5" />
+            <path d="M13 16h8" />
+          </svg>
+        </span>
+        <h3 class="mt-5 text-base font-semibold">Tasks</h3>
+        <p class="mt-2 text-sm leading-relaxed text-fg-secondary">
+          Atomic files moving through queued, active, review, blocked, completed. State is on disk, not in memory.
+        </p>
+      </li>
+
+      <li class="group rounded-xl border border-ink-700 bg-ink-850 p-6 hairline-top transition-colors motion-safe:transition-transform hover:border-ink-600 motion-safe:hover:-translate-y-0.5">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink-600 bg-ink-800 text-fg-primary" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="3" width="12" height="18" rx="2" />
+            <path d="M9 3h6v3H9z" fill="currentColor" stroke="none" opacity="0.15" />
+            <path d="M9 3h6v3H9z" />
+            <path d="M9 11h6M9 15h6M9 8h2" />
+          </svg>
+        </span>
+        <h3 class="mt-5 text-base font-semibold">Reports</h3>
+        <p class="mt-2 text-sm leading-relaxed text-fg-secondary">
+          QA, UI audits, bug records. Every delivered feature leaves an evidence trail you can hand off.
+        </p>
+      </li>
+
+      <li class="group sm:col-span-2 lg:col-span-1 rounded-xl border border-ink-700 bg-ink-850 p-6 hairline-top transition-colors motion-safe:transition-transform hover:border-ink-600 motion-safe:hover:-translate-y-0.5">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink-600 bg-ink-800 text-fg-primary" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z" />
+            <path d="M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z" />
+            <path d="M5 16l.5 1.5L7 18l-1.5.5L5 20l-.5-1.5L3 18l1.5-.5z" />
+          </svg>
+        </span>
+        <h3 class="mt-5 text-base font-semibold">Impeccable UI/UX Skill</h3>
+        <p class="mt-2 text-sm leading-relaxed text-fg-secondary">
+          Vendored design audit. Catches generic AI-template patterns before the UI ships.
+        </p>
+      </li>
+
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================
+     WORKFLOW
+     ============================================================ -->
+<section id="workflow" class="border-t border-ink-700" data-fade>
+  <div class="mx-auto max-w-container px-6 lg:px-12 py-16 lg:py-24">
+    <span class="font-mono text-[11px] uppercase tracking-mono text-fg-muted">03 — Workflow</span>
+    <h2 class="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight max-w-3xl">Every request follows the same path.</h2>
+    <p class="mt-4 max-w-2xl text-fg-secondary">
+      Lightweight variants exist — typo fixes don't need a planner — but the canonical pipeline is fixed and visible.
+    </p>
+
+    <ol class="step-grid mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-6 gap-x-6 lg:gap-x-12 lg:gap-y-10">
+      <li>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-600 bg-ink-850 font-mono text-[11px] text-fg-secondary">01</span>
+          <h3 class="text-sm font-semibold tracking-tight">Request</h3>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-fg-secondary">User intent enters. Orchestrator reads required files.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-600 bg-ink-850 font-mono text-[11px] text-fg-secondary">02</span>
+          <h3 class="text-sm font-semibold tracking-tight">Plan</h3>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-fg-secondary">Planner decomposes into atomic task files. Each names an owner.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-600 bg-ink-850 font-mono text-[11px] text-fg-secondary">03</span>
+          <h3 class="text-sm font-semibold tracking-tight">Contract</h3>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-fg-secondary">UI direction, API shape, schema. Worker reads before implementing.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-600 bg-ink-850 font-mono text-[11px] text-fg-secondary">04</span>
+          <h3 class="text-sm font-semibold tracking-tight">Implement</h3>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-fg-secondary">Frontend, backend, or devops works strictly inside its lane.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-600 bg-ink-850 font-mono text-[11px] text-fg-secondary">05</span>
+          <h3 class="text-sm font-semibold tracking-tight">Audit</h3>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-fg-secondary">UI/UX runs Impeccable on the result. Pass or revise.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-600 bg-ink-850 font-mono text-[11px] text-fg-secondary">06</span>
+          <h3 class="text-sm font-semibold tracking-tight">QA</h3>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-fg-secondary">Behavior validated against the task. Recommendation, not authority.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-600 bg-ink-850 font-mono text-[11px] text-fg-secondary">07</span>
+          <h3 class="text-sm font-semibold tracking-tight">Document</h3>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-fg-secondary">Docs worker updates README, changelog, public surfaces — if changed.</p>
+      </li>
+      <li>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-600 bg-ink-850 font-mono text-[11px] text-fg-secondary">08</span>
+          <h3 class="text-sm font-semibold tracking-tight">Update Memory</h3>
+        </div>
+        <p class="mt-3 text-sm leading-relaxed text-fg-secondary">Orchestrator appends progress, updates architecture if needed, closes the task.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================
+     WHY IT MATTERS
+     ============================================================ -->
+<section id="why" class="border-t border-ink-700" data-fade>
+  <div class="mx-auto max-w-container px-6 lg:px-12 py-16 lg:py-24">
+    <span class="font-mono text-[11px] uppercase tracking-mono text-fg-muted">04 — Why it matters</span>
+    <h2 class="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight max-w-3xl">Built for client delivery.</h2>
+    <p class="mt-4 max-w-2xl text-fg-secondary">
+      Designed by a freelancer, for freelancers. Solo developers shipping serious work across many projects.
+    </p>
+
+    <ul class="why-stripe mt-12">
+      <li class="why-item">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink-600 bg-ink-800 text-accent-mint" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </span>
+        <h3 class="mt-4 text-sm font-semibold tracking-tight">Consistent delivery</h3>
+        <p class="mt-2 text-[13px] leading-relaxed text-fg-secondary">Every project runs the same pipeline. No bespoke setup per client.</p>
+      </li>
+
+      <li class="why-item">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink-600 bg-ink-800 text-accent-mint" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </span>
+        <h3 class="mt-4 text-sm font-semibold tracking-tight">Less context drift</h3>
+        <p class="mt-2 text-[13px] leading-relaxed text-fg-secondary">Memory survives sessions. Decisions don't get re-litigated.</p>
+      </li>
+
+      <li class="why-item">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink-600 bg-ink-800 text-accent-mint" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </span>
+        <h3 class="mt-4 text-sm font-semibold tracking-tight">Better UI output</h3>
+        <p class="mt-2 text-[13px] leading-relaxed text-fg-secondary">Impeccable audits every frontend change. No generic templates.</p>
+      </li>
+
+      <li class="why-item">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink-600 bg-ink-800 text-accent-mint" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </span>
+        <h3 class="mt-4 text-sm font-semibold tracking-tight">Safer handoffs</h3>
+        <p class="mt-2 text-[13px] leading-relaxed text-fg-secondary">Tasks, contracts, and reports leave a trail the client can read.</p>
+      </li>
+
+      <li class="why-item">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink-600 bg-ink-800 text-accent-mint" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </span>
+        <h3 class="mt-4 text-sm font-semibold tracking-tight">Reusable across projects</h3>
+        <p class="mt-2 text-[13px] leading-relaxed text-fg-secondary">Stack-agnostic. Clone, initialize, ship.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================
+     FILE STRUCTURE
+     ============================================================ -->
+<section id="structure" class="border-t border-ink-700" data-fade>
+  <div class="mx-auto max-w-container px-6 lg:px-12 py-16 lg:py-24">
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+      <div>
+        <span class="font-mono text-[11px] uppercase tracking-mono text-fg-muted">05 — Structure</span>
+        <h2 class="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight max-w-2xl">What's inside.</h2>
+      </div>
+      <p class="text-fg-secondary max-w-md">
+        A small, opinionated tree. Bridge files at the root for tools that need them; the truth lives in <code class="font-mono text-[13px] text-fg-primary">.claude/</code>.
+      </p>
+    </div>
+
+    <div class="mt-10 rounded-xl border border-ink-700 bg-ink-900 hairline-top overflow-hidden">
+      <div class="flex items-center gap-1.5 px-5 py-3 border-b border-ink-700" aria-hidden="true">
+        <span class="h-2.5 w-2.5 rounded-full bg-ink-500"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-ink-500"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-ink-500"></span>
+        <span class="ml-3 font-mono text-[11px] uppercase tracking-mono text-fg-muted">claude-engineering-runtime/</span>
+      </div>
+      <pre class="px-6 py-6 overflow-x-auto text-[13px] leading-[1.75] font-mono text-fg-secondary"><code><span class="text-fg-primary">CLAUDE.md</span>
+<span class="text-fg-primary">PRODUCT.md</span>
+<span class="text-fg-primary">DESIGN.md</span>
+<span class="text-fg-primary">index.html</span>
+<span class="text-accent-violet">.claude/</span>
+  <span class="text-accent-blue">agents/</span>           <span class="text-fg-muted"># orchestrator, planner, backend, frontend,</span>
+                       <span class="text-fg-muted"># ui-ux, qa, docs, devops</span>
+  <span class="text-accent-blue">commands/</span>         <span class="text-fg-muted"># /initialize-project, /plan-feature, ...</span>
+  <span class="text-accent-blue">memory/</span>           <span class="text-fg-muted"># project, progress, architecture, decisions</span>
+  <span class="text-accent-blue">contracts/</span>        <span class="text-fg-muted"># api, database, frontend, ui-direction</span>
+  <span class="text-accent-blue">tasks/</span>            <span class="text-fg-muted"># queued, active, review, blocked, completed</span>
+  <span class="text-accent-blue">reports/</span>          <span class="text-fg-muted"># qa, ui, bugs</span>
+  <span class="text-accent-blue">runtime/</span>          <span class="text-fg-muted"># workflow, execution-rules, execution-state</span>
+  <span class="text-accent-blue">skills/impeccable/</span> <span class="text-fg-muted"># vendored design audit</span></code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FINAL CTA
+     ============================================================ -->
+<section id="get-started" class="border-t border-ink-700" data-fade>
+  <div class="mx-auto max-w-container px-6 lg:px-12 py-20 lg:py-28">
+    <div class="max-w-3xl">
+      <h2 class="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight">
+        Clone the runtime.<br />
+        <span class="text-fg-secondary">Start your next project.</span>
+      </h2>
+      <p class="mt-5 max-w-xl text-fg-secondary leading-relaxed">
+        Open in Claude Code, run <code class="font-mono text-[13px] text-fg-primary">/initialize-project</code>, and ship.
+      </p>
+
+      <div class="mt-10 rounded-xl border border-ink-700 bg-ink-900 hairline-top overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-3 border-b border-ink-700">
+          <span class="font-mono text-[11px] uppercase tracking-mono text-fg-muted">Terminal</span>
+          <span class="font-mono text-[11px] text-fg-muted">bash</span>
+        </div>
+        <pre class="px-6 py-5 overflow-x-auto text-[13px] leading-[1.85] font-mono"><code><span class="text-accent-mint">$</span> <span class="text-fg-primary">git clone https://github.com/webDevYuri/claude-engineering-runtime.git</span>
+<span class="text-accent-mint">$</span> <span class="text-fg-primary">cd claude-engineering-runtime</span>
+<span class="text-fg-muted"># In Claude Code:</span>
+<span class="text-accent-violet">/initialize-project</span></code></pre>
+      </div>
+
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a href="https://github.com/webDevYuri/claude-engineering-runtime" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg bg-fg-primary text-ink-950 text-sm font-semibold hover:bg-fg-primary-hover transition-colors motion-safe:hover:-translate-y-px focus-ring">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12.02c0 5.1 3.29 9.42 7.86 10.95.58.11.79-.25.79-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.74.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.94 10.94 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .3.21.66.8.55A11.52 11.52 0 0 0 23.5 12.02C23.5 5.65 18.35.5 12 .5z"/>
+          </svg>
+          View on GitHub
+        </a>
+        <a href="#top"
+           class="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-lg border border-ink-600 bg-transparent hover:border-ink-500 hover:bg-fg-primary/[0.02] transition-colors text-sm font-semibold focus-ring">
+          Back to top
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5" />
+            <path d="m5 12 7-7 7 7" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="border-t border-ink-700">
+  <div class="mx-auto max-w-container px-6 lg:px-12 py-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex h-5 w-5 items-center justify-center rounded border border-ink-600 bg-ink-850" aria-hidden="true">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="text-fg-secondary">
+          <path d="M4 7l8-4 8 4-8 4-8-4z" />
+          <path d="M4 12l8 4 8-4" />
+          <path d="M4 17l8 4 8-4" />
+        </svg>
+      </span>
+      <span class="font-mono text-[12px] text-fg-muted">claude-engineering-runtime · 2026</span>
+    </div>
+    <nav aria-label="Footer" class="flex items-center gap-6 text-[13px] text-fg-secondary">
+      <a href="https://github.com/webDevYuri/claude-engineering-runtime" target="_blank" rel="noopener noreferrer" class="hover:text-fg-primary transition-colors focus-ring">GitHub</a>
+      <a href="#workflow" class="hover:text-fg-primary transition-colors focus-ring">Workflow</a>
+      <a href="#architecture" class="hover:text-fg-primary transition-colors focus-ring">Architecture</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- Theme toggle -->
+<script>
+  (function () {
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var isLight = document.documentElement.classList.toggle('light');
+      try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch (e) {}
+    });
+  })();
+</script>
+
+<!-- Scroll-spy + section fade-in. Single trigger. Reduced-motion safe (CSS removes the animation; spy still runs). -->
+<script>
+  (function () {
+    if (!('IntersectionObserver' in window)) return;
+
+    var fadeEls = document.querySelectorAll('[data-fade]');
+    if (fadeEls.length) {
+      var fadeIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) {
+            e.target.classList.add('in-view');
+            fadeIO.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+      fadeEls.forEach(function (el) { fadeIO.observe(el); });
+    }
+
+    var sections = document.querySelectorAll('main section[id]');
+    var navLinks = document.querySelectorAll('header nav a[href^="#"]');
+    if (!sections.length || !navLinks.length) return;
+
+    var byId = {};
+    navLinks.forEach(function (l) { byId[l.getAttribute('href')] = l; });
+
+    var current = null;
+    var spyIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var link = byId['#' + e.target.id];
+        if (!link) return;
+        if (e.isIntersecting) {
+          if (current) current.classList.remove('is-active');
+          link.classList.add('is-active');
+          current = link;
+        }
+      });
+    }, { rootMargin: '-35% 0px -55% 0px', threshold: 0 });
+    sections.forEach(function (s) { spyIO.observe(s); });
+  })();
+</script>
+
+<!-- Cursor effect: gradient trail. Disabled under prefers-reduced-motion and on (hover: none) devices. -->
+<canvas id="cursor-fx" aria-hidden="true" class="pointer-events-none fixed inset-0 z-[60]" style="mix-blend-mode: screen;"></canvas>
+<script>
+  (function () {
+    var canvas = document.getElementById('cursor-fx');
+    if (!canvas) return;
+
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var noHover = window.matchMedia('(hover: none)').matches;
+    if (reduce || noHover) { canvas.remove(); return; }
+
+    var ctx = canvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width  = window.innerWidth  * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width  = window.innerWidth  + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    var HUES = [
+      [167, 139, 250], /* violet */
+      [96, 165, 250],  /* blue */
+      [52, 211, 153]   /* mint */
+    ];
+    var MAX = 80;
+    var particles = [];
+    var lastEmit = 0;
+    var hueIdx = 0;
+
+    window.addEventListener('mousemove', function (e) {
+      var now = performance.now();
+      if (now - lastEmit < 18) return;
+      lastEmit = now;
+      if (particles.length > MAX) particles.splice(0, particles.length - MAX);
+      var c = HUES[hueIdx];
+      hueIdx = (hueIdx + 1) % HUES.length;
+      particles.push({
+        x: e.clientX,
+        y: e.clientY,
+        r: 14 + Math.random() * 10,
+        age: 0,
+        max: 600 + Math.random() * 250,
+        c: c,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4 - 0.18
+      });
+    }, { passive: true });
+
+    var lastFrame = performance.now();
+    function tick(now) {
+      var dt = Math.min(now - lastFrame, 64);
+      lastFrame = now;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (var i = particles.length - 1; i >= 0; i--) {
+        var p = particles[i];
+        p.age += dt;
+        if (p.age >= p.max) { particles.splice(i, 1); continue; }
+        var t = p.age / p.max;
+        var r = p.r * (1 - t * 0.65);
+        var a = (1 - t) * 0.55;
+        p.x += p.vx;
+        p.y += p.vy;
+        var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        g.addColorStop(0, 'rgba(' + p.c[0] + ',' + p.c[1] + ',' + p.c[2] + ',' + a + ')');
+        g.addColorStop(1, 'rgba(' + p.c[0] + ',' + p.c[1] + ',' + p.c[2] + ',0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+</script>
+
+</body>
+</html>
